@@ -1302,6 +1302,8 @@ function declutterRouteMarkers(){
 
 // ── Audio ────────────────────────────────────────────────────────────────────
 const AUDIO_BASE = 'https://raw.githubusercontent.com/mcmahonag/Pullman-Cultural-Trail-2.0/main/audio/';
+// Stops with no narration recorded yet: the Listen button is hidden for these.
+const NO_AUDIO = new Set(['strike-car-works', 'strike-factory-grounds', 'strike-george-pullman', 'strike-hotel-florence', 'strike-arcade', 'strike-exhibit-hall', 'strike-market-hall', 'strike-rowhouses', 'strike-jennie-curtis', 'strike-debs', 'strike-aftermath', 'ess-visitor-center', 'ess-hotel-florence', 'ess-arcade', 'ess-greenstone', 'ess-rowhouses', 'ess-market-hall', 'ess-workers-gate', 'ess-all-aboard', 'arch-three-centuries', 'arch-wheel-works', 'edu-visitor-center', 'edu-poe', 'edu-pullman-elementary', 'edu-brooks', 'edu-wendell-smith', 'edu-corliss-butler']);
 let ttsPlaying = false;
 let audioEl = null;
 
@@ -1343,7 +1345,7 @@ function ttsPlayFallback(){
 
 function toggleAudio(){
   if(ttsPlaying){ stopAudio(); return; }
-  if(!currentSheetStop) return;
+  if(!currentSheetStop || NO_AUDIO.has(currentSheetStop.id)) return;
   const lang = currentLang==='es' ? 'es' : 'en';
   const src = `${AUDIO_BASE}${currentSheetStop.id}-${lang}.mp3`;
   const el = getAudioEl();
@@ -1454,7 +1456,7 @@ function showSheet(s){
   // Audio button — now inline with title; show/hide based on speech support
   const audioBtn = document.getElementById('sh-audio-btn');
   if(audioBtn){
-    audioBtn.style.display = window.speechSynthesis ? 'flex' : 'none';
+    audioBtn.style.display = (window.speechSynthesis && !NO_AUDIO.has(s.id)) ? 'flex' : 'none';
     const audioIcon = document.getElementById('sh-audio-icon');
     if(audioIcon) audioIcon.textContent = '🔊';
     const audioWave = document.getElementById('sh-audio-wave');
@@ -1563,6 +1565,7 @@ function renderList(routeKey){
     div.innerHTML=`<div class="stop-dot dot-${s.cat}">${ini}</div><div class="stop-info"><div style="display:flex;align-items:center;gap:6px"><div class="stop-name" style="flex:1">${name}</div><button class="card-listen-btn" data-stopid="${s.id}" title="Listen" style="flex-shrink:0;width:28px;height:28px;border-radius:50%;border:0.5px solid var(--border);background:var(--bg2);cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:13px;padding:0">🔊</button></div><div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:2px"><span class="stop-cat cat-${s.cat}">${s.cat}</span>${walkStr}</div>${s.addr?`<div class="stop-addr">${s.addr}</div>`:''}<div class="stop-preview">${desc}</div><span class="card-expand">${t('show_more')}</span>${lnks?`<div class="card-links">${lnks}</div>`:''}</div><div class="chevron">›</div>`;
     // Listen button in card — opens sheet then starts audio
     const listenBtn = div.querySelector('.card-listen-btn');
+    if(listenBtn && NO_AUDIO.has(s.id)) listenBtn.remove();
     if(listenBtn) listenBtn.addEventListener('click', e=>{
       e.stopPropagation();
       showSheet(s);
